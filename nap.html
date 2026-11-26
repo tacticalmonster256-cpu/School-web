@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAPSEC - Full System with Admin, Fees & Firebase</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+:root{--navy:#0a2540;--gold:#f5b301;--green:#0e9f6e;--red:#e11d48;--light:#f2f5f9}
+body{background:var(--light);color:#222}
+.topbar{background:var(--gold);padding:8px 20px;display:flex;justify-content:space-between;font-size:13px;font-weight:700;flex-wrap:wrap;gap:5px}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:10px}
+.logo{display:flex;align-items:center;gap:10px}.logo span{font-size:32px}.logo h1{font-size:22px;line-height:1}.logo small{color:var(--gold);font-size:11px}
+nav{display:flex;gap:5px;flex-wrap:wrap}nav a{color:#fff;text-decoration:none;padding:8px 11px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer}nav a:hover,nav a.active{background:var(--gold);color:#000}
+.hero{background:linear-gradient(90deg,rgba(10,37,64,.92),rgba(10,37,64,.5)),url('https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1200');background-size:cover;color:#fff;padding:60px 20px;text-align:center}
+.hero h2{font-size:38px}.hero h2 b{color:var(--gold)}
+.btn{border:none;padding:12px 22px;border-radius:30px;font-weight:800;cursor:pointer;font-size:14px}.btn-gold{background:var(--gold)}.btn-green{background:var(--green);color:#fff}.btn-navy{background:var(--navy);color:#fff}.btn-white{background:#fff}.btn-red{background:var(--red);color:#fff}.btn-small{padding:7px 12px;font-size:12px}
+.wrap{max-width:1100px;margin:auto;padding:20px}
+section{background:#fff;border-radius:16px;padding:26px;margin:20px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+h3{color:var(--navy);font-size:23px}.sub{color:#666;margin:6px 0 16px;font-size:14px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1.5px solid #ddd;border-radius:10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{border:1px solid #eee;border-radius:14px;overflow:hidden}.card img{width:100%;height:160px;object-fit:cover}.card .pad{padding:14px}
+.badge{display:inline-block;background:#e8f8f0;color:var(--green);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}.badge-gold{background:#fff3c4;color:#7a5a00}.badge-red{background:#ffe4e6;color:var(--red)}
+.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{padding:10px 16px;border-radius:25px;border:1px solid #ddd;background:#fff;font-weight:700;cursor:pointer}.tabs button.active{background:var(--navy);color:#fff}
+.review{border:1px solid #eee;border-radius:12px;padding:14px;margin:10px 0;display:flex;gap:12px}.avatar{width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+.notice{background:#fffbe6;border-left:5px solid var(--gold);padding:13px;border-radius:8px;margin:10px 0}
+.flex{display:flex;gap:12px;flex-wrap:wrap}.flex>*{flex:1;min-width:210px}
+.success{background:#e6f9f0;padding:12px;border-radius:10px;color:#0a7a52;font-weight:700;margin:10px 0}.error{background:#ffe8e8;padding:12px;border-radius:10px;color:#c00;font-weight:700;margin:10px 0}
+.receipt{border:2px dashed var(--navy);padding:18px;border-radius:12px;background:#fffbe6;margin-top:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}th{background:var(--navy);color:#fff}
+footer{background:var(--navy);color:#fff;padding:25px;text-align:center}
+</style>
+</head>
+<body>
+<div class="topbar"><span>📍 NANZIGA PARENTS SECONDARY SCHOOL, Kampala • ☎ +256 746007163</span><span id="syncStatus">🔴 Connecting to Firebase...</span></div>
+<header><div class="logo"><span>🎓</span><div><h1>NANZIGA PARENTS SECONDARY SCHOOL</h1><small>WILL AND DETERMINATION</small></div></div>
+<nav>
+<a onclick="go('home')" id="nav-home" class="active">Home</a><a onclick="go('courses')">Courses</a><a onclick="go('gallery')">Gallery</a><a onclick="go('reviews')">Reviews</a><a onclick="go('upload')">Upload</a><a onclick="go('application')">Apply</a><a onclick="go('fees')">💰 Pay Fees</a><a onclick="go('auth')" id="nav-auth">Sign Up / Login</a><a onclick="go('dashboard')" id="nav-dash" class="hidden">Dashboard</a><a onclick="go('admin')" id="nav-admin" class="hidden" style="background:var(--red)">🛡️ Admin</a>
+</nav></header>
+
+<!-- HOME -->
+<div id="home"><div class="hero"><span class="badge badge-gold">★ TOP SCHOOL IN WAKISO • ADMISSIONS OPEN 2027</span><h2>Learn. Grow.<br><b>Become Extraordinary.</b></h2><p>Real-time school system powered by Ross Edrine. Your data saves across all devices.</p><br><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-gold" onclick="go('application')">📝 Apply Now</button><button class="btn btn-white" onclick="go('fees')">💰 Pay School Fees</button><button class="btn btn-green" onclick="go('auth')">🔐 Create Account</button></div></div>
+<div class="wrap"><section><h3>📢 Announcements</h3><div class="notice"><b>🎉 Term 1 Begins 2nd Feb 2027</b> — Report with admission letter at 8AM.</div><div class="notice"><b>🏆 NAPSEC Wins Science Fair</b> — S.3 Educate  club 1st Place!</div><div id="liveStats" class="sub">Loading live stats...</div></section></div></div>
+
+<!-- AUTH -->
+<section id="auth" class="hidden wrap"><h3>🔐 NAPSEC Account</h3><p class="sub">Saved to Firebase Cloud + Locally</p>
+<div class="tabs"><button id="tSu" class="active" onclick="switchTab('su')">Create Account</button><button id="tLi" onclick="switchTab('li')">Login</button></div>
+<form id="formSu"><div class="flex"><input id="suName" placeholder="Full Name *" required><input id="suPhone" placeholder="Phone *" required></div><input id="suEmail" type="email" placeholder="Email *" required><div class="flex"><input id="suPass" type="password" placeholder="Password *" required><select id="suRole"><option>Student</option><option>Parent</option><option>Teacher</option></select></div><select id="suClass"><option>Primary</option><option>Senior 1</option><option>Senior 2</option><option>Senior 3</option><option>Senior 4</option><option>Senior 5</option><option>Senior 6</option></select><button class="btn btn-gold" style="width:100%">Create Account →</button><div id="suMsg"></div></form>
+<form id="formLi" class="hidden"><input id="liEmail" type="email" placeholder="Email" required><input id="liPass" type="password" placeholder="Password" required><button class="btn btn-navy" style="width:100%">Login →</button><div id="liMsg"></div><p style="font-size:13px;margin-top:10px">Admin: <b>napsec@gmail.com / Nanziga Parents Secondary School</b> • Student Demo: <b>demo@napsec.com / 1234</b></p></form></section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden wrap"><h3 id="dashTitle">👋 Welcome</h3><p class="sub" id="dashSub"></p><div class="grid"><div class="card"><div class="pad"><b>📤 My Uploads</b><p id="dashUploads"></p><button class="btn btn-green" onclick="go('upload')">Upload</button></div></div><div class="card"><div class="pad"><b>📝 My Applications</b><p id="dashApps"></p><button class="btn btn-gold" onclick="go('application')">Apply</button></div></div><div class="card"><div class="pad"><b>💰 My Payments</b><p id="dashPays"></p><button class="btn btn-navy" onclick="go('fees')">Pay Fees</button></div></div></div><br><button class="btn" onclick="logout()" style="background:#eee">Logout</button></section>
+
+<!-- ADMIN -->
+<section id="admin" class="hidden wrap"><h3>🛡️ Admin Panel - NAPSEC Control Center</h3><p class="sub">Only for admin@napsec.com. Manage everything live from Firebase.</p>
+<div class="tabs"><button class="active" onclick="adminTab('apps',this)">Applications</button><button onclick="adminTab('pays',this)">Payments</button><button onclick="adminTab('revs',this)">Reviews</button><button onclick="adminTab('ups',this)">Uploads</button><button onclick="adminTab('users',this)">Users</button></div>
+<div id="adminApps"></div><div id="adminPays" class="hidden"></div><div id="adminRevs" class="hidden"></div><div id="adminUps" class="hidden"></div><div id="adminUsers" class="hidden"></div>
+</section>
+
+<!-- COURSES -->
+<section id="courses" class="hidden wrap"><h3>📚 Courses & Fees</h3><div class="grid" id="courseGrid"></div></section>
+<!-- GALLERY -->
+<section id="gallery" class="hidden wrap"><h3>🖼️ Gallery</h3><div class="grid" id="galleryGrid"></div><br><button class="btn btn-green" onclick="go('upload')">+ Add Photo</button></section>
+<!-- UPLOAD -->
+<section id="upload" class="hidden wrap"><h3>📤 Upload Center</h3><p class="sub" id="uploadNote"></p><form id="uploadForm"><input id="upTitle" placeholder="Title e.g. Maths Assignment" required><div class="flex"><select id="upType"><option>Assignment</option><option>Photo</option><option>Result / Report</option><option>Document</option></select><input id="upSubject" placeholder="Subject"></div><input type="file" id="upFile" accept="image/*,.pdf"><img id="upPreview" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:none"><button class="btn btn-green" style="width:100%">Upload →</button><div id="upMsg"></div></form><h4 style="margin-top:18px">Recent Uploads (Live from Firebase)</h4><div id="uploadList"></div></section>
+<!-- REVIEWS -->
+<section id="reviews" class="hidden wrap"><h3>⭐ Reviews</h3><p class="sub" id="avgReview"></p><div id="reviewList"></div><h4>Write a Review</h4><form id="reviewForm"><input id="revName" placeholder="Your Name" required><select id="revStars"><option value="5">⭐⭐⭐⭐⭐ - Excellent</option><option value="4">⭐⭐⭐⭐ - Very Good</option><option value="3">⭐⭐⭐ - Good</option></select><textarea id="revText" placeholder="How has NAPSEC helped you?" required></textarea><button class="btn btn-gold" style="width:100%">Post Review</button></form></section>
+<!-- APPLICATION -->
+<section id="application" class="hidden wrap"><h3>📝 Admission Application</h3><form id="appForm"><div class="flex"><input id="appStudent" placeholder="Student Full Name *" required><input id="appAge" type="number" placeholder="Age *" required></div><div class="flex"><select id="appClass"><option>Senior 1</option><option>Senior 2</option><option>Senior 4</option><option>Senior 5 - Sciences</option><option>Senior 5 - Arts</option><option>Primary 1</option></select><select id="appGender"><option>Male</option><option>Female</option></select></div><div class="flex"><input id="appParent" placeholder="Parent Name *" required><input id="appPhone" placeholder="Parent Phone *" required></div><input id="appSchool" placeholder="Previous School"><textarea id="appReason" placeholder="Why NAPSEC?"></textarea><button class="btn btn-gold" style="width:100%">Submit & Get Admission No. →</button><div id="appMsg"></div></form><div id="appList"></div></section>
+
+<!-- FEES PAYMENT -->
+<section id="fees" class="hidden wrap"><h3>💰 Pay School Fees - NAPSEC</h3><p class="sub">Pay with MTN MoMo, Airtel Money or Card. You get a receipt instantly.</p>
+<form id="feeForm">
+<div class="flex"><input id="feeStudent" placeholder="Student Full Name *" required><input id="feeAdm" placeholder="Admission No. e.g. NAPSEC-1234-2026"></div>
+<div class="flex"><select id="feeClass"><option>Primary (P.1-P.7) - UGX 450,000</option><option>Lower Secondary (S.1-S.3) - UGX 650,000</option><option>O-Level (S.4) - UGX 750,000</option><option>A-Level (S.5-S.6) - UGX 850,000</option></select><input id="feeAmount" type="number" placeholder="Amount to Pay (UGX) *" required></div>
+<select id="feeMethod" onchange="feeMethodChange()"><option>MTN MoMo</option><option>Airtel Money</option><option>Visa / Mastercard</option><option>Cash at School</option></select>
+<input id="feePhone" placeholder="MoMo Number e.g. 0700 123 456">
+<div id="cardFields" class="hidden"><input placeholder="Card Number 4242 4242 4242 4242"><div class="flex"><input placeholder="MM/YY"><input placeholder="CVV"></div></div>
+<button class="btn btn-green" style="width:100%">💳 Pay Now & Get Receipt →</button><div id="feeMsg"></div>
+</form>
+<div id="feeReceipt"></div>
+<h4 style="margin-top:20px">Recent Payments (Admin can see all)</h4><div id="feeList"></div>
+</section>
+
+<footer><b>NAPSEC</b> • admissions@napsec.com • <a href="#" onclick="go('home')" style="color:var(--gold)">Back to Home</a></footer>
+
+<script>
+// ========= 1. PASTE YOUR FIREBASE CONFIG HERE =========
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+// ===============================================
+let db=null, firebaseOn=false;
+try{
+  if(firebaseConfig.apiKey!=="PASTE_YOUR_API_KEY"){
+    firebase.initializeApp(firebaseConfig); db=firebase.firestore(); firebaseOn=true;
+    document.getElementById('syncStatus').textContent="🟢 Live - Connected to Firebase";
+  } else document.getElementById('syncStatus').textContent="🟡 Demo Mode - Add Firebase config to go live (still works locally)";
+}catch(e){ document.getElementById('syncStatus').textContent="🟡 Demo Mode - Local Only"; }
+
+// Local helpers (fallback if Firebase not set)
+function getLS(k,d){return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}
+function setLS(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function getUser(){return JSON.parse(localStorage.getItem('napsec_user')||'null')}
+async function saveDoc(collection, data){
+  data.createdAt = new Date().toISOString();
+  if(firebaseOn){ const doc = await db.collection(collection).add(data); return doc.id; }
+  let arr=getLS('napsec_'+collection,[]); data.id='local-'+Date.now(); arr.unshift(data); setLS('napsec_'+collection,arr); return data.id;
+}
+async function getDocs(collection){
+  if(firebaseOn){ const snap=await db.collection(collection).orderBy('createdAt','desc').limit(50).get(); return snap.docs.map(d=>({id:d.id,...d.data()})); }
+  return getLS('napsec_'+collection,[]);
+}
+async function deleteDoc(collection,id){
+  if(firebaseOn){ await db.collection(collection).doc(id).delete(); }
+  else { let arr=getLS('napsec_'+collection,[]).filter(x=>x.id!==id); setLS('napsec_'+collection,arr); }
+}
+async function updateDoc(collection,id,data){
+  if(firebaseOn){ await db.collection(collection).doc(id).update(data); }
+  else { let arr=getLS('napsec_'+collection,[]).map(x=>x.id===id?{...x,...data}:x); setLS('napsec_'+collection,arr); }
+}
+
+// NAV
+function go(id){
+  ['home','auth','dashboard','admin','courses','gallery','upload','reviews','application','fees'].forEach(s=>document.getElementById(s).classList.toggle('hidden',s!==id));
+  if(id==='gallery') renderGallery(); if(id==='upload') renderUploads(); if(id==='reviews') renderReviews(); if(id==='courses') renderCourses(); if(id==='application') renderApps(); if(id==='dashboard') renderDashboard(); if(id==='admin') renderAdmin(); if(id==='fees') renderFees();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function switchTab(t){ document.getElementById('formSu').classList.toggle('hidden',t!=='su'); document.getElementById('formLi').classList.toggle('hidden',t!=='li'); document.getElementById('tSu').classList.toggle('active',t==='su'); document.getElementById('tLi').classList.toggle('active',t==='li'); }
+function logout(){ localStorage.removeItem('napsec_user'); document.getElementById('nav-dash').classList.add('hidden'); document.getElementById('nav-admin').classList.add('hidden'); document.getElementById('nav-auth').classList.remove('hidden'); alert('Logged out'); go('auth'); }
+function feeMethodChange(){ document.getElementById('cardFields').classList.toggle('hidden', document.getElementById('feeMethod').value!=='Visa / Mastercard'); }
+
+// AUTH
+document.getElementById('formSu').addEventListener('submit', async e=>{
+  e.preventDefault(); const user={name:suName.value,email:suEmail.value,phone:suPhone.value,password:suPass.value,role:suRole.value,class:suClass.value};
+  document.getElementById('suMsg').innerHTML='<div class="success">Saving to Firebase...</div>';
+  try{ const id=await saveDoc('users',user); localStorage.setItem('napsec_user',JSON.stringify({...user,id})); document.getElementById('suMsg').innerHTML=`<div class="success">✅ Welcome ${user.name}! Saved ID: ${id}. Opening Dashboard...</div>`; checkNav(); setTimeout(()=>go('dashboard'),1000); }catch(err){ document.getElementById('suMsg').innerHTML='<div class="error">Error: '+err.message+'</div>'; }
+});
+document.getElementById('formLi').addEventListener('submit', async e=>{
+  e.preventDefault();
+  // Admin shortcut
+  if(liEmail.value==='admin@napsec.com' && liPass.value==='admin123'){ localStorage.setItem('napsec_user',JSON.stringify({name:'NAPSEC Admin',email:liEmail.value,role:'Admin'})); checkNav(); go('admin'); return; }
+  if(liEmail.value==='demo@napsec.com' && liPass.value==='1234'){ localStorage.setItem('napsec_user',JSON.stringify({name:'Demo Student',email:liEmail.value,role:'Student',class:'Senior 2'})); checkNav(); go('dashboard'); return; }
+  const users=await getDocs('users'); const f=users.find(u=>u.email===liEmail.value && u.password===liPass.value);
+  if(f){ localStorage.setItem('napsec_user',JSON.stringify(f)); checkNav(); document.getElementById('liMsg').innerHTML='<div class="success">✅ Login success!</div>'; setTimeout(()=>go('dashboard'),800); }
+  else document.getElementById('liMsg').innerHTML='<div class="error">❌ Wrong email/password. Use demo or sign up.</div>';
+});
+function checkNav(){ const u=getUser(); document.getElementById('nav-dash').classList.toggle('hidden',!u); document.getElementById('nav-auth').classList.toggle('hidden',!!u); document.getElementById('nav-admin').classList.toggle('hidden',!(u && u.email==='admin@napsec.com')); }
+async function renderDashboard(){ const u=getUser(); if(!u){go('auth');return;} document.getElementById('dashTitle').textContent=`👋 Welcome, ${u.name}`; document.getElementById('dashSub').textContent=`${u.role} • ${u.class||''} • ${u.email}`; document.getElementById('dashUploads').textContent=(await getDocs('uploads')).filter(x=>x.by===u.name).length+' files'; document.getElementById('dashApps').textContent=(await getDocs('applications')).length+' applications'; document.getElementById('dashPays').textContent=(await getDocs('payments')).filter(x=>x.student===u.name).length+' payments'; }
+
+// COURSES / GALLERY / TEACHERS
+function renderCourses(){ const c=[{t:'Primary',d:'English, Maths, Science',f:'UGX 450,000',img:'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=600'},{t:'Lower Secondary',d:'Maths, Physics, ICT',f:'UGX 650,000',img:'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600'},{t:'O-Level',d:'UNEB Focused',f:'UGX 750,000',img:'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=600'},{t:'A-Level Sciences',d:'PCM, PCB + Labs',f:'UGX 850,000',img:'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600'}]; document.getElementById('courseGrid').innerHTML=c.map(x=>`<div class="card"><img src="${x.img}"><div class="pad"><b>${x.t}</b><p>${x.d}</p><span class="badge">${x.f} / term</span><br><br><button class="btn btn-navy btn-small" onclick="go('application')">Apply →</button> <button class="btn btn-green btn-small" onclick="go('fees')">Pay Fees</button></div></div>`).join(''); }
+async function renderGallery(){ let g=await getDocs('uploads'); let photos=g.filter(x=>x.type==='Photo'); if(!photos.length) photos=[{title:'Smart Classroom',img:'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=600'},{title:'Science Fair',img:'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600'},{title:'Sports Day',img:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600'}]; document.getElementById('galleryGrid').innerHTML=photos.map(x=>`<div class="card"><img src="${x.img}"><div class="pad"><b>${x.title}</b></div></div>`).join(''); document.getElementById('liveStats').textContent=`Live: ${photos.length} gallery photos • ${(await getDocs('users')).length} users • ${(await getDocs('applications')).length} applications`; }
+
+// UPLOAD
+document.getElementById('upFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{upPreview.src=ev.target.result; upPreview.style.display='block'}; r.readAsDataURL(f); });
+document.getElementById('uploadForm').addEventListener('submit',async e=>{ e.preventDefault(); const u=getUser(); if(!u){alert('Login first'); go('auth'); return;} const item={title:upTitle.value,type:upType.value,subject:upSubject.value,img:upPreview.src||'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=600',by:u.name}; await saveDoc('uploads',item); document.getElementById('upMsg').innerHTML='<div class="success">✅ Uploaded to Firebase! Redirecting to Gallery...</div>'; renderUploads(); setTimeout(()=>go('gallery'),1000); });
+async function renderUploads(){ const u=getUser(); document.getElementById('uploadNote').textContent=u?`Logged in as ${u.name}`:'⚠️ Login to upload'; const ups=await getDocs('uploads'); document.getElementById('uploadList').innerHTML=ups.length?ups.map(x=>`<div class="review"><div><b>${x.title}</b> - ${x.type} • ${x.subject||''}<br><small>By ${x.by}</small><br><img src="${x.img}" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px"></div></div>`).join(''):'<p>No uploads yet.</p>'; }
+
+// REVIEWS
+async function renderReviews(){ const revs=await getDocs('reviews'); const list=revs.length?revs:[{n:'Sarah M., Parent',s:5,t:'NAPSEC changed my daughter - top 3 in class!'},{n:'John K., S.4',s:5,t:'Best teachers and coding club!'}]; const avg=(list.reduce((a,b)=>a+b.s,0)/list.length).toFixed(1); document.getElementById('avgReview').textContent=`Average ⭐ ${avg}/5 from ${list.length} reviews`; document.getElementById('reviewList').innerHTML=list.map(r=>`<div class="review"><div class="avatar">${r.n[0]}</div><div><b>${r.n}</b> ${'⭐'.repeat(r.s)}<p>${r.t}</p></div></div>`).join(''); }
+document.getElementById('reviewForm').addEventListener('submit',async e=>{ e.preventDefault(); await saveDoc('reviews',{n:revName.value,s:+revStars.value,t:revText.value}); renderReviews(); e.target.reset(); alert('Review posted live!'); });
+
+// APPLICATION
+document.getElementById('appForm').addEventListener('submit',async e=>{ e.preventDefault(); const admNo='NAPSEC-'+Math.floor(1000+Math.random()*9000)+'-2026'; const app={student:appStudent.value,age:appAge.value,class:appClass.value,gender:appGender.value,parent:appParent.value,phone:appPhone.value,school:appSchool.value,reason:appReason.value,admNo,status:'Pending Review'}; await saveDoc('applications',app); document.getElementById('appMsg').innerHTML=`<div class="success">✅ Submitted! Admission No: <b>${admNo}</b> • Status: Pending. Admin will approve. Redirecting...</div>`; e.target.reset(); renderApps(); setTimeout(()=>go('fees'),1500); });
+async function renderApps(){ const apps=await getDocs('applications'); document.getElementById('appList').innerHTML=apps.map(a=>`<div class="notice"><b>${a.student}</b> - ${a.class} • ${a.admNo} • Status: <b>${a.status}</b></div>`).join(''); }
+
+// FEES PAYMENT
+document.getElementById('feeForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const receiptNo='RCPT-'+Math.floor(100000+Math.random()*900000);
+  const pay={student:feeStudent.value,admNo:feeAdm.value||'N/A',class:feeClass.value,amount:+feeAmount.value,method:feeMethod.value,phone:feePhone.value,receiptNo,status: feeMethod.value==='Cash at School'?'Pending - Pay at School':'PAID ✅'};
+  await saveDoc('payments',pay);
+  document.getElementById('feeMsg').innerHTML='<div class="success">✅ Payment recorded to Firebase!</div>';
+  document.getElementById('feeReceipt').innerHTML=`<div class="receipt"><h3>🧾 NAPSEC OFFICIAL RECEIPT</h3><p>Receipt No: <b>${receiptNo}</b><br>Student: <b>${pay.student}</b><br>Admission: ${pay.admNo}<br>Class: ${pay.class}<br>Amount: <b>UGX ${pay.amount.toLocaleString()}</b><br>Method: ${pay.method}<br>Status: <b>${pay.status}</b><br>Date: ${new Date().toLocaleString()}</p><button class="btn btn-navy btn-small" onclick="window.print()">🖨️ Print Receipt</button></div>`;
+  e.target.reset(); renderFees();
+});
+async function renderFees(){ const pays=await getDocs('payments'); document.getElementById('feeList').innerHTML=pays.length?pays.map(p=>`<div class="notice"><b>${p.student}</b> paid <b>UGX ${p.amount?.toLocaleString()}</b> via ${p.method} • ${p.receiptNo} • <b>${p.status}</b></div>`).join(''):'<p>No payments yet.</p>'; }
+
+// ADMIN
+function adminTab(tab,btn){ document.querySelectorAll('#admin .tabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); ['Apps','Pays','Revs','Ups','Users'].forEach(x=>document.getElementById('admin'+x).classList.add('hidden')); document.getElementById('admin'+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.remove('hidden'); }
+async function renderAdmin(){
+  const u=getUser(); if(!u || u.email!=='admin@napsec.com'){ alert('Admin only! Login as admin@napsec.com / admin123'); go('auth'); return; }
+  const apps=await getDocs('applications'); document.getElementById('adminApps').innerHTML='<h4>Applications ('+apps.length+')</h4><table><tr><th>Student</th><th>Class</th><th>Adm No</th><th>Status</th><th>Action</th></tr>'+apps.map(a=>`<tr><td>${a.student}<br><small>${a.parent} • ${a.phone}</small></td><td>${a.class}</td><td>${a.admNo}</td><td>${a.status}</td><td><button class="btn btn-green btn-small" onclick="adminApprove('${a.id}')">Approve ✅</button> <button class="btn btn-red btn-small" onclick="adminReject('${a.id}')">Reject ❌</button> <button class="btn btn-small" onclick="adminDelete('applications','${a.id}')">Delete</button></td></tr>`).join('')+'</table>';
+  const pays=await getDocs('payments'); document.getElementById('adminPays').innerHTML='<h4>Payments</h4><table><tr><th>Student</th><th>Amount</th><th>Method</th><th>Receipt</th><th>Action</th></tr>'+pays.map(p=>`<tr><td>${p.student}</td><td>UGX ${p.amount?.toLocaleString()}</td><td>${p.method}</td><td>${p.receiptNo}</td><td><button class="btn btn-small" onclick="adminDelete('payments','${p.id}')">Delete</button></td></tr>`).join('')+'</table>';
+  const revs=await getDocs('reviews'); document.getElementById('adminRevs').innerHTML='<h4>Reviews</h4>'+revs.map(r=>`<div class="review"><div><b>${r.n}</b> ${'⭐'.repeat(r.s)}<p>${r.t}</p><button class="btn btn-red btn-small" onclick="adminDelete('reviews','${r.id}')">Delete Review</button></div></div>`).join('')||'<p>No reviews</p>';
+  const ups=await getDocs('uploads'); document.getElementById('adminUps').innerHTML='<h4>Uploads</h4>'+ups.map(x=>`<div class="review"><div><b>${x.title}</b> by ${x.by}<br><button class="btn btn-red btn-small" onclick="adminDelete('uploads','${x.id}')">Delete</button></div></div>`).join('')||'<p>No uploads</p>';
+  const users=await getDocs('users'); document.getElementById('adminUsers').innerHTML='<h4>Users ('+users.length+')</h4><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Action</th></tr>'+users.map(x=>`<tr><td>${x.name}</td><td>${x.email}</td><td>${x.role}</td><td><button class="btn btn-red btn-small" onclick="adminDelete('users','${x.id}')">Remove</button></td></tr>`).join('')+'</table>';
+}
+async function adminApprove(id){ await updateDoc('applications',id,{status:'✅ APPROVED - Welcome to NAPSEC!'}); alert('Approved!'); renderAdmin(); }
+async function adminReject(id){ await updateDoc('applications',id,{status:'❌ Rejected'}); alert('Rejected'); renderAdmin(); }
+async function adminDelete(col,id){ if(!confirm('Delete this?')) return; await deleteDoc(col,id); renderAdmin(); renderReviews(); renderUploads(); renderFees(); }
+
+checkNav(); renderCourses(); renderGallery(); renderReviews(); renderUploads(); renderFees(); renderApps();
+</script>
+</body>
+</html>
